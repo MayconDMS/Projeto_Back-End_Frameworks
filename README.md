@@ -37,9 +37,9 @@ Esta seção será usada depois para documentar:
 
 ## 3. Front End
 
-**A definir.**
+O front-end está em `onelog-frontend/` e utiliza React 19, TypeScript, Vite e Tailwind CSS 4. Para executar localmente, acesse essa pasta, instale as dependências com `npm install` e inicie o servidor com `npm run dev`. O guia completo está em `onelog-frontend/README.md`.
 
-Esta seção será preenchida quando as tecnologias e decisões relacionadas ao front-end forem definidas pelo grupo.
+O front-end ainda não está conectado a uma API REST. A futura URL base poderá ser configurada por `VITE_API_BASE_URL` quando o backend estiver disponível.
 
 ## 4. Back End
 
@@ -47,6 +47,8 @@ Esta seção será preenchida quando as tecnologias e decisões relacionadas ao 
 - **Framework:** Flask
 - **ORM:** A definir
 - **Hashing:** Argon2 — utilizado para proteção de senhas.
+
+O diretório `backend/` está reservado para essa implementação futura; ainda não contém rotas, modelos ou regras de negócio.
 
 ## 5. Arquitetura
 

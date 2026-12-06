@@ -1,6 +1,6 @@
-# OneLog — Front-end
+# OneLog ERP — Front-end
 
-Interface de autenticação do OneLog ERP, extraída do projeto Figma.
+Interface do ERP OneLog recuperada do projeto Figma Make. O frontend fica isolado em `onelog-frontend/`; o backend Flask será desenvolvido separadamente em `backend/`.
 
 ## Tecnologias
 
@@ -22,4 +22,6 @@ npm run build
 npm run preview
 ```
 
-> Os formulários são protótipos visuais e ainda não estão conectados à API Flask.
+## API REST
+
+O frontend ainda não está conectado a uma API. Para preparar a URL base quando o backend estiver disponível, copie `.env.example` para `.env.local` e defina `VITE_API_BASE_URL`. Nenhum endpoint está definido nesta etapa.
