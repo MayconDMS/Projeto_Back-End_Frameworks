@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useId, useRef, useState } from 'react'
 
 type View = 'login' | 'register'
 type AnimationPhase = 'logo' | 'identity' | 'open'
@@ -24,6 +24,165 @@ function EyeIcon({ hidden }: { hidden: boolean }) {
       <path d="M2.7 12s3.5-7.7 9.3-7.7 9.3 7.7 9.3 7.7-3.5 7.7-9.3 7.7S2.7 12 2.7 12Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
       <circle cx="12" cy="12" r="2.8" stroke="currentColor" strokeWidth="1.7" />
     </svg>
+  )
+}
+
+function LiquidButton({
+  children,
+  type = 'button',
+}: {
+  children: string
+  type?: 'button' | 'submit'
+}) {
+  const rawId = useId()
+  const id = `liquid-${rawId.replace(/[^a-zA-Z0-9-_]/g, '')}`
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const fillRef = useRef<SVGEllipseElement>(null)
+  const clipRef = useRef<SVGEllipseElement>(null)
+  const animationRef = useRef(0)
+  const shape = useRef({
+    x: 0,
+    y: 0,
+    targetX: 0,
+    targetY: 0,
+    radius: 0,
+    targetRadius: 0,
+  })
+
+  const renderShape = () => {
+    const { x, y, radius } = shape.current
+    for (const ellipse of [fillRef.current, clipRef.current]) {
+      ellipse?.setAttribute('cx', String(x))
+      ellipse?.setAttribute('cy', String(y))
+      ellipse?.setAttribute('rx', String(radius))
+      ellipse?.setAttribute('ry', String(radius))
+    }
+  }
+
+  const animateShape = () => {
+    if (animationRef.current) return
+
+    const tick = () => {
+      const current = shape.current
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const easing = reducedMotion ? 1 : 0.22
+      current.x += (current.targetX - current.x) * easing
+      current.y += (current.targetY - current.y) * easing
+      current.radius += (current.targetRadius - current.radius) * easing
+
+      if (
+        Math.abs(current.targetX - current.x) < 0.1 &&
+        Math.abs(current.targetY - current.y) < 0.1 &&
+        Math.abs(current.targetRadius - current.radius) < 0.1
+      ) {
+        current.x = current.targetX
+        current.y = current.targetY
+        current.radius = current.targetRadius
+        renderShape()
+        animationRef.current = 0
+        return
+      }
+
+      renderShape()
+      animationRef.current = window.requestAnimationFrame(tick)
+    }
+
+    animationRef.current = window.requestAnimationFrame(tick)
+  }
+
+  const updatePointer = (event: React.PointerEvent<HTMLButtonElement>, entering = false) => {
+    if (event.pointerType === 'touch') return
+
+    const button = buttonRef.current
+    if (!button) return
+    const rect = button.getBoundingClientRect()
+    const width = button.clientWidth
+    const height = button.clientHeight
+    const x = Math.max(0, Math.min(width, ((event.clientX - rect.left) * width) / rect.width))
+    const y = Math.max(0, Math.min(height, ((event.clientY - rect.top) * height) / rect.height))
+    const radius = Math.max(
+      Math.hypot(x, y),
+      Math.hypot(width - x, y),
+      Math.hypot(x, height - y),
+      Math.hypot(width - x, height - y),
+    ) * 1.08
+
+    shape.current.targetX = x
+    shape.current.targetY = y
+    if (entering) {
+      shape.current.radius = 0
+      renderShape()
+    }
+    shape.current.targetRadius = radius
+    animateShape()
+  }
+
+  useEffect(
+    () => () => {
+      if (animationRef.current) window.cancelAnimationFrame(animationRef.current)
+    },
+    [],
+  )
+
+  return (
+    <button
+      ref={buttonRef}
+      type={type}
+      className="liquid-button"
+      onPointerEnter={(event) => updatePointer(event, true)}
+      onPointerMove={(event) => updatePointer(event)}
+      onPointerLeave={() => {
+        shape.current.targetRadius = 0
+        animateShape()
+      }}
+    >
+      <svg className="liquid-button__svg" aria-hidden="true" focusable="false">
+        <defs>
+          <filter
+            id={`${id}-filter`}
+            x="-35%"
+            y="-45%"
+            width="170%"
+            height="190%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.035 0.08"
+              numOctaves="2"
+              seed="8"
+              result="liquid-noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="liquid-noise"
+              scale="5"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+          <clipPath id={`${id}-clip`} clipPathUnits="userSpaceOnUse">
+            <ellipse ref={clipRef} cx="0" cy="0" rx="0" ry="0" />
+          </clipPath>
+        </defs>
+        <ellipse
+          ref={fillRef}
+          className="liquid-button__fill"
+          filter={`url(#${id}-filter)`}
+          cx="0"
+          cy="0"
+          rx="0"
+          ry="0"
+        />
+      </svg>
+      <span className="liquid-button__label">{children}</span>
+      <span
+        className="liquid-button__inverted"
+        data-liquid-text={children}
+        aria-hidden="true"
+        style={{ clipPath: `url(#${id}-clip)`, WebkitClipPath: `url(#${id}-clip)` }}
+      />
+    </button>
   )
 }
 
@@ -113,9 +272,9 @@ function LoginForm({ onChangeView }: { onChangeView: () => void }) {
           Esqueci minha senha
         </button>
       </div>
-      <button type="submit" className="primary-button">
+      <LiquidButton type="submit">
         Entrar
-      </button>
+      </LiquidButton>
       <p className="pt-1 text-center text-sm text-[#6D676E]">
         Ainda não possui acesso?{' '}
         <button type="button" onClick={onChangeView} className="font-semibold text-[#4F8760] underline-offset-4 hover:underline">
@@ -157,9 +316,9 @@ function RegisterForm({ onChangeView }: { onChangeView: () => void }) {
           e a política de privacidade.
         </span>
       </label>
-      <button type="submit" className="primary-button">
+      <LiquidButton type="submit">
         Criar conta
-      </button>
+      </LiquidButton>
       <p className="pt-1 text-center text-sm text-[#6D676E]">
         Já possui uma conta?{' '}
         <button type="button" onClick={onChangeView} className="font-semibold text-[#4F8760] underline-offset-4 hover:underline">
