@@ -12,6 +12,7 @@
 - [7. Pull Requests](#7-pull-requests)
 - [8. Issues](#8-issues)
 - [9. Divisão de Tarefas](#9-divisao-de-tarefas)
+- [10. Demonstração acadêmica](#10-demonstracao-academica)
 
 ## 1. Sobre o Projeto
 
@@ -25,30 +26,33 @@ O sistema acompanha o ciclo do pedido desde o processamento até a entrega ao cl
 
 ## 2. Ambiente de Desenvolvimento
 
-**A definir.**
+O frontend exige Node.js e npm. O backend exige Python 3.11+ e Poetry. Instruções completas de configuração, execução e testes estão em `onelog-frontend/README.md` e `backend/README.md`.
 
-Esta seção será usada depois para documentar:
-
-- versão das linguagens utilizadas;
-- versões de frameworks;
-- dependências;
-- ferramentas necessárias;
-- instruções para configuração e execução do ambiente.
+Para executar a API, use `cd backend && poetry install`, aplique as migrações com `poetry run flask --app run.py db upgrade` e inicie com `poetry run flask --app run.py run --host 127.0.0.1 --port 5000`. O Swagger UI local fica em `/apidocs/`.
 
 ## 3. Front End
 
 O front-end está em `onelog-frontend/` e utiliza React 19, TypeScript, Vite e Tailwind CSS 4. Para executar localmente, acesse essa pasta, instale as dependências com `npm install` e inicie o servidor com `npm run dev`. O guia completo está em `onelog-frontend/README.md`.
 
-O front-end ainda não está conectado a uma API REST. A futura URL base poderá ser configurada por `VITE_API_BASE_URL` quando o backend estiver disponível.
+O front-end usa a API REST para autenticação. Os dados e operações de estoque permanecem como demonstração estática.
 
 ## 4. Back End
 
 - **Linguagem:** Python
 - **Framework:** Flask
-- **ORM:** A definir
-- **Hashing:** Argon2 — utilizado para proteção de senhas.
+- **ORM:** Flask-SQLAlchemy
+- **Migrações:** Flask-Migrate
+- **Hashing:** Argon2id (`argon2-cffi`)
+- **Banco inicial:** SQLite
+- **Sessão:** cookie HttpOnly, SameSite=Lax e proteção CSRF
 
-O diretório `backend/` está reservado para essa implementação futura; ainda não contém rotas, modelos ou regras de negócio.
+O backend implementa cadastro e login com criação automática da organização, consulta e encerramento da sessão. As tabelas iniciais incluem usuários, organizações, categorias e produtos; endpoints de produtos, estoque, categorias, movimentações ou administração de usuários ainda não existem.
+
+No desenvolvimento, o Vite encaminha `/api` ao Flask, evitando CORS entre as aplicações. Consulte `backend/README.md` para configuração do segredo de sessão, migrações e documentação Swagger.
+
+## 10. Demonstração acadêmica
+
+Execute `./scripts/demo.sh` na raiz para instalar dependências quando necessário, aplicar migrações, preparar contas e dados fictícios idempotentes e iniciar backend e frontend. As credenciais de Administrador e Espectador e os detalhes dos dados semeados estão em `backend/README.md`. Os registros do seed ficam no SQLite; as telas de estoque ainda mostram a amostra estática original até que a API de estoque seja implementada.
 
 ## 5. Arquitetura
 
