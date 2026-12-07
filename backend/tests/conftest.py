@@ -16,6 +16,7 @@ def app(tmp_path):
             "ARGON2_MEMORY_COST": 8192,
             "ARGON2_PARALLELISM": 1,
             "SESSION_COOKIE_SECURE": False,
+            "CORS_ALLOWED_ORIGINS": ["https://maycondms.github.io"],
         }
     )
     with app.app_context():

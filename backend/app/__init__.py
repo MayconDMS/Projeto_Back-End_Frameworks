@@ -19,9 +19,16 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     if (
         not app.config.get("TESTING")
         and app.config.get("ENVIRONMENT") == "production"
-        and app.config["SECRET_KEY"] == "local-development-secret-change-before-deploy"
+        and (
+            app.config["SECRET_KEY"]
+            in {
+                "local-development-secret-change-before-deploy",
+                "replace-this-development-secret",
+            }
+            or len(app.config["SECRET_KEY"]) < 32
+        )
     ):
-        raise RuntimeError("Set ONELOG_SECRET_KEY in production.")
+        raise RuntimeError("Set a random ONELOG_SECRET_KEY of at least 32 characters in production.")
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
@@ -143,6 +150,14 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
             response.headers["Cache-Control"] = "no-store"
         if request.path.startswith("/apidocs/") or request.path == "/openapi.json":
             response.headers["Cache-Control"] = "no-store"
+        origin = request.headers.get("Origin")
+        response.headers.add("Vary", "Origin")
+        if origin in app.config["CORS_ALLOWED_ORIGINS"]:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-CSRF-Token"
+            response.headers["Access-Control-Max-Age"] = "600"
         return response
 
     @app.errorhandler(HTTPException)

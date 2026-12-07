@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
+  base: process.env.GITHUB_ACTIONS === 'true' ? '/Projeto_Back-End_Frameworks/' : '/',
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {

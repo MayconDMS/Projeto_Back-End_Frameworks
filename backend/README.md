@@ -44,7 +44,7 @@ poetry run flask --app run.py db upgrade
 poetry run flask --app run.py run --host 127.0.0.1 --port 5000
 ```
 
-Defina `ONELOG_SECRET_KEY` com um segredo aleatório antes de usar fora do ambiente local. `DATABASE_URL` pode apontar para outro arquivo SQLite; o padrão é `backend/instance/onelog.sqlite`.
+Defina `ONELOG_SECRET_KEY` com um segredo aleatório antes de usar fora do ambiente local. `DATABASE_URL` aceita uma URL PostgreSQL ou um arquivo SQLite; o padrão é `backend/instance/onelog.sqlite`.
 
 O Vite encaminha `/api` para `http://127.0.0.1:5000`, portanto o frontend e a API usam a mesma origem durante o desenvolvimento e não precisam de CORS. Defina `API_PROXY_TARGET` se a API estiver em outro endereço.
 
@@ -63,6 +63,23 @@ poetry run flask --app run.py db upgrade
 poetry run pytest
 ```
 
-As sessões usam cookie assinado e HttpOnly, com SameSite=Lax. Operações mutáveis requerem o token CSRF obtido na resposta de `GET /api/auth/me`. O perfil do criador da organização é `admin`; `viewer` é somente leitura. Ainda não há fluxo público para convidar ou criar usuários espectadores.
+As sessões usam cookie assinado e HttpOnly. No desenvolvimento o cookie usa SameSite=Lax; em produção o padrão é SameSite=None e Secure para permitir a comunicação cross-site via HTTPS. Operações mutáveis requerem o token CSRF obtido na resposta de `GET /api/auth/me`. O perfil do criador da organização é `admin`; `viewer` é somente leitura. Ainda não há fluxo público para convidar ou criar usuários espectadores.
 
 A documentação OpenAPI 3 e Swagger UI ficam disponíveis localmente em `http://127.0.0.1:5000/apidocs/`. O Swagger UI é servido pelo próprio backend, sem CDN ou outros serviços externos.
+
+## Publicação no Render
+
+O arquivo `../render.yaml` descreve o serviço web Flask e instala Gunicorn e o driver PostgreSQL. Para configurar o Render sem publicar automaticamente:
+
+1. Crie um banco PostgreSQL no Render e um Web Service a partir deste repositório, usando o Blueprint `render.yaml`.
+2. No serviço, defina `DATABASE_URL` com a **Internal Database URL** do banco PostgreSQL. Não versione nem compartilhe esse valor.
+3. Confirme `FLASK_ENV=production`, `ONELOG_SECRET_KEY` gerada pelo Render, `SESSION_COOKIE_SECURE=1`, `SESSION_COOKIE_SAMESITE=None` e `FRONTEND_ORIGINS=https://maycondms.github.io`. A origem não inclui o caminho `/Projeto_Back-End_Frameworks/`.
+4. Após o serviço e o banco estarem configurados, abra o Shell do serviço e aplique as migrações:
+
+   ```bash
+   poetry run flask --app run.py db upgrade
+   ```
+
+5. O comando de inicialização do serviço é `gunicorn run:app --bind 0.0.0.0:$PORT`. A verificação de saúde usa `GET /api/auth/me`.
+
+O Flask mantém sessões assinadas em cookie HttpOnly (não JWT). O CORS permite somente as origens em `FRONTEND_ORIGINS`, com credenciais e cabeçalhos CSRF; não use `*` com cookies. Navegadores podem bloquear cookies de terceiros entre `github.io` e `onrender.com`; para autenticação mais confiável em todos os navegadores, use domínios próprios sob o mesmo domínio registrável (por exemplo, `app.exemplo.com` e `api.exemplo.com`) e atualize as origens configuradas. As telas e operações de estoque continuam sendo uma demonstração estática até a implementação dos endpoints correspondentes.
