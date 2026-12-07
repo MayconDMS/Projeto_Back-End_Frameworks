@@ -56,7 +56,57 @@ No desenvolvimento, o Vite encaminha `/api` ao Flask, evitando CORS entre as apl
 
 ## 10. Demonstração acadêmica
 
-Execute `./scripts/demo.sh` na raiz para instalar dependências quando necessário, aplicar migrações, preparar contas e dados fictícios idempotentes e iniciar backend e frontend. As credenciais de Administrador e Espectador e os detalhes dos dados semeados estão em `backend/README.md`. Os registros do seed ficam no SQLite; as telas de estoque ainda mostram a amostra estática original até que a API de estoque seja implementada.
+### Preparar e iniciar
+
+Na raiz do repositório, execute:
+
+```bash
+./scripts/demo.sh
+```
+
+O script instala/verifica dependências, aplica as migrações, prepara as contas e os dados fictícios sem duplicá-los e inicia o backend e o frontend. Abra `http://127.0.0.1:5173` no navegador. Para encerrar os servidores, volte ao terminal do script e pressione `Ctrl+C`.
+
+### Testar como Administrador
+
+Na tela de login, use:
+
+- **E-mail:** `admin@demo.onelog.local`
+- **Senha:** `OneLogAdmin2026!`
+
+Após entrar, confira a tela de Estoque, navegue pelas categorias, movimentações e relatórios e observe que o perfil Administrador também tem acesso às opções administrativas disponíveis no painel, como Auditoria e Configurações. Use o botão de sair para encerrar a sessão.
+
+### Testar como Espectador
+
+Entre novamente com:
+
+- **E-mail:** `viewer@demo.onelog.local`
+- **Senha:** `OneLogViewer2026!`
+
+Confira que o Espectador pode consultar as telas disponíveis, mas não vê os controles administrativos de cadastro/alteração e não tem acesso às opções de Auditoria e Configurações. Encerre a sessão pelo botão de sair.
+
+### Testar cadastro e documentação da API
+
+Na tela `/login`, selecione **Criar conta**, preencha os dados do usuário e o nome de uma organização e envie o formulário. O cadastro deve criar a organização, atribuir o perfil Administrador ao criador, autenticar a conta e encaminhar para `/estoque`. A sessão permanece ativa ao atualizar a página; depois de sair, `/estoque` redireciona para `/login`.
+
+A documentação interativa da API está disponível em `http://127.0.0.1:5000/apidocs/`. O script de preparação de dados também pode ser executado novamente sem duplicar os usuários, categorias e produtos de demonstração.
+
+### Executar verificações automatizadas
+
+Com as dependências instaladas, os testes do backend podem ser executados com:
+
+```bash
+cd backend
+poetry run pytest
+```
+
+Para verificar a compilação do frontend:
+
+```bash
+cd onelog-frontend
+npm run build
+```
+
+**Limitação da demonstração:** os registros fictícios de categorias e produtos ficam no SQLite, mas as telas do estoque ainda exibem a amostra estática original do Figma Make. A API ainda não oferece endpoints para consultar ou alterar esses dados; portanto, cadastros e movimentações nas telas não são persistidos.
 
 ## 5. Arquitetura
 
