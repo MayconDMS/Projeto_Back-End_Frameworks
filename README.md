@@ -36,6 +36,10 @@ O front-end está em `onelog-frontend/` e utiliza React 19, TypeScript, Vite e T
 
 O front-end usa a API REST para autenticação. Os dados e operações de estoque permanecem como demonstração estática.
 
+## Publicação online
+
+A publicação está preparada, mas não é executada por esta alteração: o frontend pode ser publicado pelo GitHub Actions no GitHub Pages e a API Flask pode rodar no Render com PostgreSQL. Consulte [onelog-frontend/README.md](onelog-frontend/README.md) para configurar Pages e [backend/README.md](backend/README.md) para configurar o serviço Render, variáveis de ambiente e migrações. A API atual implementa somente autenticação; estoque e demais operações visuais continuam demonstrativos.
+
 ## 4. Back End
 
 - **Linguagem:** Python

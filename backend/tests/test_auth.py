@@ -2,6 +2,7 @@ import re
 
 from argon2 import extract_parameters
 
+from app import create_app
 from app.extensions import db
 from app.models import Organization, User
 from app.utils.security import hash_password, require_admin, verify_password
@@ -121,6 +122,50 @@ def test_mutations_require_csrf(client):
         },
     )
     assert response.status_code == 403
+
+
+def test_cors_allows_configured_frontend_with_credentials(client):
+    response = client.options(
+        "/api/auth/me",
+        headers={
+            "Origin": "https://maycondms.github.io",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-csrf-token",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["Access-Control-Allow-Origin"] == "https://maycondms.github.io"
+    assert response.headers["Access-Control-Allow-Credentials"] == "true"
+    assert "X-CSRF-Token" in response.headers["Access-Control-Allow-Headers"]
+
+
+def test_cors_does_not_allow_unconfigured_frontend(client):
+    response = client.get(
+        "/api/auth/me",
+        headers={"Origin": "https://untrusted.example"},
+    )
+
+    assert "Access-Control-Allow-Origin" not in response.headers
+
+
+def test_session_cookie_supports_cross_site_https(app, client):
+    app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_SAMESITE="None")
+
+    response = client.get("/api/auth/me")
+    cookie = response.headers["Set-Cookie"]
+
+    assert "HttpOnly" in cookie
+    assert "Secure" in cookie
+    assert "SameSite=None" in cookie
+
+
+def test_production_requires_a_long_non_default_secret():
+    import pytest
+
+    for secret in ("short-secret", "replace-this-development-secret"):
+        with pytest.raises(RuntimeError, match="ONELOG_SECRET_KEY"):
+            create_app({"ENVIRONMENT": "production", "SECRET_KEY": secret})
 
 
 def test_registration_rejects_invalid_fields_and_duplicate_email(client, csrf_token):
