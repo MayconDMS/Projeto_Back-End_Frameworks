@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import sidebarToggleIcon from "./assets/sidebar-toggle.png";
 import oneLogIcon from "./assets/onelog-elephant.png";
+import { AuthUser, useAuth } from "./auth/AuthContext";
+import { HomeRedirect, ProtectedStock, PublicAuthPage } from "./auth/AuthPages";
 
 type Page = "stock" | "movements" | "reports" | "categories" | "notifications" | "audit" | "settings";
 
@@ -88,6 +91,7 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
     shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>, audit: <><path d="M9 5H6a2 2 0 0 0-2 2v13h14v-5"/><path d="m9 13 2 2 9-9-2-2-9 9Z"/></>,
     close: <path d="m6 6 12 12M18 6 6 18"/>, check: <path d="m5 12 4 4L19 6"/>, arrow: <path d="M5 12h14m-5-5 5 5-5 5"/>,
     trash: <><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></>,
+    logout: <><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.package}</svg>;
 }
@@ -101,7 +105,7 @@ function Status({ qty, min }: { qty: number; min: number }) {
   return <span className={`status status-${type}`}><i/>{type === "critical" ? "Sem estoque" : type === "low" ? "Estoque baixo" : "Normal"}</span>;
 }
 
-function StockPage({ onProduct, toast }: { onProduct: (p: typeof products[0]) => void; toast: (s: string) => void }) {
+function StockPage({ onProduct, toast, readOnly }: { onProduct: (p: typeof products[0]) => void; toast: (s: string) => void; readOnly: boolean }) {
   const [category, setCategory] = useState("Todas");
   const [status, setStatus] = useState("Todos");
   const [sort, setSort] = useState("Nome");
@@ -117,7 +121,7 @@ function StockPage({ onProduct, toast }: { onProduct: (p: typeof products[0]) =>
     <section className="panel">
       <div className="panel-head">
         <div><h2>Produtos em estoque</h2><p>{visible.length} de 248 produtos exibidos</p></div>
-        <div className="actions"><Button variant="secondary" icon="swap" onClick={() => toast("Nova movimentação iniciada")}>Movimentar</Button><Button icon="plus" onClick={() => toast("Formulário de novo produto aberto")}>Novo produto</Button></div>
+        {!readOnly && <div className="actions"><Button variant="secondary" icon="swap" onClick={() => toast("Nova movimentação iniciada")}>Movimentar</Button><Button icon="plus" onClick={() => toast("Formulário de novo produto aberto")}>Novo produto</Button></div>}
       </div>
       <div className="toolbar">
         <div className="filter-group">
@@ -133,6 +137,18 @@ function StockPage({ onProduct, toast }: { onProduct: (p: typeof products[0]) =>
       <div className="pagination"><span>Mostrando 1–{visible.length} de 248</span><div><button disabled>Anterior</button><button className="active">1</button><button>2</button><button>3</button><button>Próxima</button></div></div>
     </section>
   </div>
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomeRedirect />} />
+      <Route path="/login" element={<PublicAuthPage mode="login" />} />
+      <Route path="/cadastro" element={<PublicAuthPage mode="register" />} />
+      <Route path="/estoque" element={<ProtectedStock><StockDashboard /></ProtectedStock>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
 }
 
 function Stat({ icon, label, value, note, tone }: { icon:string; label:string; value:string; note:string; tone:string }) {
@@ -179,9 +195,9 @@ function ReportsPage({ toast }: { toast:(s:string)=>void }) {
   </div>
 }
 
-function CategoriesPage({ navigate, confirm }: { navigate:()=>void; confirm:(title:string,text:string)=>void }) {
+function CategoriesPage({ navigate, confirm, readOnly }: { navigate:()=>void; confirm:(title:string,text:string)=>void; readOnly:boolean }) {
   const cats=[{name:"Equipamentos",count:86,subs:["Leitores (18)","Coletores (24)","Impressoras (31)","Balanças (13)"],color:"#713E5A"},{name:"Suprimentos",count:142,subs:["Etiquetas (56)","Bobinas (42)","Ribbons (44)"],color:"#63A375"},{name:"Segurança",count:20,subs:["Lacres (12)","EPIs (8)"],color:"#D57A66"}];
-  return <div className="page-stack"><div className="page-actions"><span>3 categorias · 9 subcategorias</span><Button icon="plus">Nova categoria</Button></div><div className="category-grid">{cats.map(c=><article className="category-card" key={c.name}><div className="category-head"><span className="cat-icon" style={{color:c.color,background:`${c.color}18`}}><Icon name="tag"/></span><div><h3>{c.name}</h3><p>{c.count} produtos associados</p></div><button className="icon-btn"><Icon name="more"/></button></div><div className="sub-list">{c.subs.map(s=><button key={s} onClick={navigate}><span>{s}</span><Icon name="chevron" size={16}/></button>)}</div><div className="category-foot"><button onClick={navigate}>Ver produtos</button><button onClick={()=>confirm("Não é possível excluir esta categoria",`${c.count} produtos ainda estão associados. Transfira-os para outra categoria antes de excluir.`)}>Excluir</button></div></article>)}</div>
+  return <div className="page-stack"><div className="page-actions"><span>3 categorias · 9 subcategorias</span>{!readOnly&&<Button icon="plus">Nova categoria</Button>}</div><div className="category-grid">{cats.map(c=><article className="category-card" key={c.name}><div className="category-head"><span className="cat-icon" style={{color:c.color,background:`${c.color}18`}}><Icon name="tag"/></span><div><h3>{c.name}</h3><p>{c.count} produtos associados</p></div>{!readOnly&&<button className="icon-btn"><Icon name="more"/></button>}</div><div className="sub-list">{c.subs.map(s=><button key={s} onClick={navigate}><span>{s}</span><Icon name="chevron" size={16}/></button>)}</div><div className="category-foot"><button onClick={navigate}>Ver produtos</button>{!readOnly&&<button onClick={()=>confirm("Não é possível excluir esta categoria",`${c.count} produtos ainda estão associados. Transfira-os para outra categoria antes de excluir.`)}>Excluir</button>}</div></article>)}</div>
     <div className="info-strip neutral"><Icon name="alert"/><div><strong>Exclusão protegida</strong><span>Categorias com produtos associados não podem ser excluídas. Transfira os itens antes de continuar.</span></div></div>
   </div>
 }
@@ -265,7 +281,15 @@ function Modal({ title, children, close }: { title:string; children:React.ReactN
   return <div className="overlay" onMouseDown={close}><div className="modal" onMouseDown={e=>e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">ONELOG</span><h2>{title}</h2></div><button className="icon-btn" onClick={close}><Icon name="close"/></button></div>{children}</div></div>
 }
 
-export default function App() {
+function StockDashboard() {
+  const { user, logout } = useAuth();
+  if (!user) return null;
+  return <StockDashboardContent user={user} logout={logout}/>;
+}
+
+function StockDashboardContent({ user, logout }: { user: AuthUser; logout: () => Promise<void> }) {
+  const navigateTo = useNavigate();
+  const isAdmin = user.role === "admin";
   const [page,setPage]=useState<Page>("stock"), [collapsed,setCollapsed]=useState(false), [mobile,setMobile]=useState(false);
   const [theme,setTheme]=useState("light"), [command,setCommand]=useState(false), [product,setProduct]=useState<typeof products[0]|null>(null), [movement,setMovement]=useState<typeof movements[0]|null>(null);
   const [notifications,setNotifications]=useState(alerts), [auditEvents,setAuditEvents]=useState<AuditEvent[]>(initialAuditEvents);
@@ -274,6 +298,7 @@ export default function App() {
   const notify=(s:string)=>{setToast(s);setTimeout(()=>setToast(""),2800)};
   const askConfirmation=(title:string,text:string,onConfirm?:()=>void,label?:string)=>setConfirmation({title,text,onConfirm,label});
   const recordAudit=(action:string,category:AuditEvent["category"],details:string)=>setAuditEvents(current=>[{id:Date.now(),action,responsible:"Ana Martins",date:new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}),category,details},...current]);
+  const signOut=()=>{void logout().then(()=>navigateTo("/login")).catch(reason=>notify(reason instanceof Error?reason.message:"Não foi possível encerrar a sessão."))};
   useEffect(()=>{document.documentElement.dataset.theme=theme},[theme]);
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="/"&&!["INPUT","TEXTAREA","SELECT"].includes((e.target as HTMLElement).tagName)){e.preventDefault();setCommand(true)}if(e.key==="Escape"){setCommand(false);setProduct(null);setMovement(null)}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[]);
   const navigate=(p:Page)=>{setPage(p);setMobile(false)};
@@ -287,23 +312,23 @@ export default function App() {
           <img src={sidebarToggleIcon} alt=""/>
         </button>
       </div>
-      <nav><p>MENU PRINCIPAL</p>{nav.slice(0,-1).map(n=><button key={n.id} className={page===n.id?"active":""} onClick={()=>navigate(n.id)} title={n.label}><Icon name={n.icon}/><span>{n.label}</span>{n.id==="notifications"&&unreadCount>0&&<i className="nav-count">{unreadCount}</i>}</button>)}</nav>
-      <div className="sidebar-bottom"><button className={page==="settings"?"active":""} onClick={()=>navigate("settings")}><Icon name="settings"/><span>Configurações</span></button><div className="workspace"><span>O</span><div><strong>OneLog Matriz</strong><small>Plano Business</small></div><Icon name="down" size={15}/></div></div>
+      <nav><p>MENU PRINCIPAL</p>{nav.filter(n=>n.id!=="settings"&&(isAdmin||n.id!=="audit")).map(n=><button key={n.id} className={page===n.id?"active":""} onClick={()=>navigate(n.id)} title={n.label}><Icon name={n.icon}/><span>{n.label}</span>{n.id==="notifications"&&unreadCount>0&&<i className="nav-count">{unreadCount}</i>}</button>)}</nav>
+      <div className="sidebar-bottom">{isAdmin&&<button className={page==="settings"?"active":""} onClick={()=>navigate("settings")}><Icon name="settings"/><span>Configurações</span></button>}<div className="workspace"><span>{user.organization.name.slice(0,1).toUpperCase()}</span><div><strong>{user.organization.name}</strong><small>{isAdmin?"Administrador":"Espectador"}</small></div><Icon name="down" size={15}/></div></div>
     </aside>
     <main>
       <header className="topbar">
         <button className="mobile-menu icon-btn" onClick={()=>setMobile(true)}><Icon name="menu"/></button>
         <div className="title"><h1>{titles[page].title}</h1><p>{titles[page].subtitle}</p></div>
-        <div className="header-actions"><button className="search-trigger" onClick={()=>setCommand(true)}><Icon name="search" size={18}/><span>Pesquisar produtos</span><kbd>/</kbd></button><button className="icon-btn" onClick={()=>setTheme(theme==="light"?"dark":"light")} aria-label="Alternar tema"><Icon name={theme==="light"?"moon":"sun"}/></button><button className="icon-btn notification-button" onClick={()=>navigate("notifications")} aria-label={`${unreadCount} notificações não lidas`}><Icon name="bell"/>{unreadCount>0&&<i/>}</button><span className="separator"/><button className="profile"><span className="avatar">AM</span><span><strong>Ana Martins</strong><small>Administradora</small></span><Icon name="down" size={15}/></button></div>
+        <div className="header-actions"><button className="search-trigger" onClick={()=>setCommand(true)}><Icon name="search" size={18}/><span>Pesquisar produtos</span><kbd>/</kbd></button><button className="icon-btn" onClick={()=>setTheme(theme==="light"?"dark":"light")} aria-label="Alternar tema"><Icon name={theme==="light"?"moon":"sun"}/></button><button className="icon-btn notification-button" onClick={()=>navigate("notifications")} aria-label={`${unreadCount} notificações não lidas`}><Icon name="bell"/>{unreadCount>0&&<i/>}</button><span className="separator"/><div className="profile"><span className="avatar">{user.name.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</span><span><strong>{user.name}</strong><small>{isAdmin?"Administrador":"Espectador"}</small></span></div><button className="icon-btn" onClick={signOut} aria-label="Sair da conta" title="Sair da conta"><Icon name="logout"/></button></div>
       </header>
       <div className="content">
-        {page==="stock"&&<StockPage onProduct={setProduct} toast={notify}/>}
+        {page==="stock"&&<StockPage onProduct={setProduct} toast={notify} readOnly={!isAdmin}/>}
         {page==="movements"&&<MovementsPage onMovement={setMovement}/>}
         {page==="reports"&&<ReportsPage toast={notify}/>}
-        {page==="categories"&&<CategoriesPage navigate={()=>navigate("stock")} confirm={(title,text)=>askConfirmation(title,text)}/>}
+        {page==="categories"&&<CategoriesPage navigate={()=>navigate("stock")} confirm={(title,text)=>askConfirmation(title,text)} readOnly={!isAdmin}/>}
         {page==="notifications"&&<NotificationsPage items={notifications} setItems={setNotifications} confirm={askConfirmation} toast={notify}/>}
-        {page==="audit"&&<AuditPage events={auditEvents}/>}
-        {page==="settings"&&<SettingsPage theme={theme} toggleTheme={()=>setTheme(theme==="light"?"dark":"light")} confirm={askConfirmation} onAudit={recordAudit} toast={notify}/>}
+        {page==="audit"&&isAdmin&&<AuditPage events={auditEvents}/>}
+        {page==="settings"&&isAdmin&&<SettingsPage theme={theme} toggleTheme={()=>setTheme(theme==="light"?"dark":"light")} confirm={askConfirmation} onAudit={recordAudit} toast={notify}/>}
       </div>
     </main>
     <CommandPalette open={command} close={()=>setCommand(false)} select={p=>{setCommand(false);setProduct(p)}}/>

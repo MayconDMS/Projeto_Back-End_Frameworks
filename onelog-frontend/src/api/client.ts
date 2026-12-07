@@ -1,16 +1,40 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '')
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
 
-export async function apiRequest(path: string, init?: RequestInit): Promise<Response> {
-  if (!apiBaseUrl) {
-    throw new Error('Configure VITE_API_BASE_URL before making API requests.')
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
+
+export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  const headers = new Headers(init?.headers)
+  headers.set('Accept', 'application/json')
+  if (init?.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
   }
 
-  const url = new URL(path.replace(/^\/+/, ''), `${apiBaseUrl}/`)
-  const response = await fetch(url, init)
+  const response = await fetch(`${apiBaseUrl}${normalizedPath}`, {
+    ...init,
+    headers,
+    credentials: 'include',
+  })
+  const payload = (await response.json()) as {
+    error?: { code?: string; message?: string }
+  } & T
 
   if (!response.ok) {
-    throw new Error(`API request failed (${response.status} ${response.statusText}).`)
+    throw new ApiError(
+      payload.error?.message ?? 'A solicitação não foi concluída.',
+      response.status,
+      payload.error?.code ?? 'request_failed',
+    )
   }
 
-  return response
+  return payload
 }
